@@ -138,7 +138,11 @@ tools/           сборка portable и вспомогательные скр�
 - [Демонстрация](docs/demo-web.md)
 - [Публикация на GitHub](docs/github.md)
 
-## CI
+## CI и витрина
 
-GitHub Actions запускает веб-тесты, сборку и линтер фронтенда:
+GitHub Actions запускает веб-тесты, тесты движка, сборку и линтер фронтенда:
 `.github/workflows/ci.yml`.
+
+`docs/index.html` — статическая страница для GitHub Pages: описание функций,
+скриншоты и ссылка на portable-релиз. Она не заменяет приложение и не запускает
+FastAPI. Включение Pages: `main` / `/docs`; подробности — `docs/github.md`.

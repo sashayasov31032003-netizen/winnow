@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Winnow — веб-платформа статистического анализа: SPSS-процедуры, качество данных, Stress Test, карта связей и мониторинг исследований.">
+  <title>Winnow — статистика, устойчивость и мониторинг</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b10;
+      --surface: #11161e;
+      --surface-2: #171e29;
+      --border: rgba(255,255,255,.09);
+      --text: #edf2fa;
+      --muted: #9aa8ba;
+      --accent: #7c93ff;
+      --accent-2: #5f7bff;
+      --success: #3ddc97;
+      --warning: #f2b45c;
+      --max: 1120px;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 8% -10%, rgba(124,147,255,.14), transparent 60%),
+        radial-gradient(700px 420px at 100% 0%, rgba(139,92,246,.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 22px 0; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; letter-spacing: -.02em; }
+    .mark {
+      display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #9b7cff); color: #fff; font-weight: 800;
+    }
+    .nav-links { display: flex; gap: 18px; align-items: center; font-size: 14px; }
+    .hero { padding: 56px 0 34px; max-width: 860px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 10px 0 16px; font-size: clamp(38px, 7vw, 72px); line-height: 1.02; letter-spacing: -.05em; }
+    .lead { margin: 0; color: var(--muted); font-size: clamp(16px, 2vw, 20px); max-width: 760px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 0 18px; border-radius: 10px;
+      background: var(--accent-2); color: #fff; font-weight: 650; font-size: 14px;
+      border: 1px solid transparent;
+    }
+    .button:hover { background: #4d66e0; text-decoration: none; }
+    .button.ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .button.ghost:hover { background: var(--surface-2); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .chip { padding: 5px 10px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted); font-size: 12px; }
+    section { padding: 26px 0; }
+    h2 { font-size: clamp(24px, 3vw, 34px); letter-spacing: -.03em; margin: 0 0 8px; }
+    .section-lead { margin: 0 0 22px; color: var(--muted); max-width: 760px; }
+    .grid { display: grid; gap: 14px; }
+    .features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      background: linear-gradient(180deg, var(--surface), var(--surface-2));
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .kicker { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .screens { grid-template-columns: 1fr 1fr; }
+    figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption { padding: 11px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
+    .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; align-items: start; }
+    .note { border-left: 2px solid var(--warning); padding: 10px 0 10px 14px; color: var(--muted); font-size: 14px; }
+    .cta { text-align: center; padding: 34px 20px; }
+    .cta p { color: var(--muted); max-width: 620px; margin: 8px auto 20px; }
+    footer { padding: 34px 0 44px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); margin-top: 18px; }
+    .footer-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .footer-links { display: flex; gap: 14px; flex-wrap: wrap; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: var(--text); }
+    @media (max-width: 860px) {
+      .features { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .nav-links { display: none; }
+      .features, .screens { grid-template-columns: 1fr; }
+      .hero { padding-top: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="./"><span class="mark">W</span> Winnow</a>
+      <nav class="nav-links">
+        <a href="#features">Возможности</a>
+        <a href="#screens">Скриншоты</a>
+        <a href="#download">Скачать</a>
+        <a href="https://github.com/sashayasov31032003-netizen/winnow">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Веб-анализ данных · SPSS-процедуры · мониторинг</div>
+      <h1>Считать.<br>Проверить.<br>Сравнить.</h1>
+      <p class="lead">
+        Winnow — рабочее место исследователя: загрузите данные, проверьте качество,
+        выберите статистический метод, проверьте устойчивость вывода и сравните
+        волны исследования год за годом.
+      </p>
+      <div class="actions">
+        <a class="button" href="https://github.com/sashayasov31032003-netizen/winnow/releases/tag/v0.2.0">Скачать portable</a>
+        <a class="button ghost" href="https://github.com/sashayasov31032003-netizen/winnow">Открыть GitHub</a>
+      </div>
+      <div class="chips">
+        <span class="chip">14 статистических процедур</span>
+        <span class="chip">Stress Test</span>
+        <span class="chip">Карта связей</span>
+        <span class="chip">Мониторинг волн</span>
+        <span class="chip">Web-only</span>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Что умеет Winnow</h2>
+      <p class="section-lead">
+        Это не только расчёт p-value. Результат можно проверить на устойчивость,
+        увидеть связи между переменными и отследить динамику исследования.
+      </p>
+      <div class="grid features">
+        <article class="card">
+          <div class="kicker">SPSS-процедуры</div>
+          <h3>Полный базовый анализ</h3>
+          <p>Описательные статистики, частоты, корреляции, кросстабы, t-тест, ANOVA, регрессия, факторный анализ и надёжность.</p>
+        </article>
+        <article class="card">
+          <div class="kicker">Quality Inspector</div>
+          <h3>Проверка данных</h3>
+          <p>Пропуски, дубликаты, выбросы, VIF, гетероскедастичность, Cook's Distance и нормальность остатков.</p>
+        </article>
+        <article class="card">
+          <div class="kicker">Stress Test</div>
+          <h3>Вывод не разваливается?</h3>
+          <p>HC0–HC3, исключение влиятельных наблюдений, альтернативные модели, Bootstrap и проверка гипотезы.</p>
+        </article>
+        <article class="card">
+          <div class="kicker">Карта связей</div>
+          <h3>Что с чем связано</h3>
+          <p>Интерактивная сеть переменных: Pearson, Spearman, Kendall, V Крамера, η² и поправка FDR.</p>
+        </article>
+        <article class="card">
+          <div class="kicker">Мониторинг</div>
+          <h3>Что изменилось за год</h3>
+          <p>Сравнение двух волн: средние и доли, Welch t-test, χ², Cohen's d, доверительные интервалы.</p>
+        </article>
+        <article class="card">
+          <div class="kicker">Исследования</div>
+          <h3>Тренды по волнам</h3>
+          <p>Study → волны → 3+ волны: таймлайн, sparkline, OLS-тренды средних и динамика долей.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="screens">
+      <h2>Как это выглядит</h2>
+      <p class="section-lead">Скриншоты рабочего веб-приложения.</p>
+      <div class="grid screens">
+        <figure>
+          <img src="screenshots/monitoring.png" alt="Мониторинг двух волн исследования">
+          <figcaption>Мониторинг: сравнение двух волн и значимые изменения</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/studies.png" alt="Исследования и тренды по волнам">
+          <figcaption>Исследования: волны, таймлайн и тренды</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/relationships.png" alt="Карта связей переменных">
+          <figcaption>Карта связей: интерактивная сеть переменных</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/stress-test.png" alt="Research Stress Test">
+          <figcaption>Stress Test: проверка устойчивости результата</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="grid split">
+        <div class="card cta">
+          <div class="kicker">Попробовать</div>
+          <h2>Portable-версия</h2>
+          <p>
+            Скачайте архив, распакуйте и запустите <code>Winnow-web.exe</code>.
+            Python и установка не нужны; данные остаются рядом с программой.
+          </p>
+          <a class="button" href="https://github.com/sashayasov31032003-netizen/winnow/releases/tag/v0.2.0">Скачать Winnow 0.2.0</a>
+        </div>
+        <div>
+          <h2>Почему отдельный сервис</h2>
+          <p class="section-lead">
+            Winnow — не ещё один конструктор анкет. Его ценность — в проверке
+            устойчивости выводов и сравнении исследований во времени.
+          </p>
+          <p class="note">
+            Это статическая страница проекта. Само приложение запускается локально
+            как portable или на сервере с Python — GitHub Pages не выполняет
+            FastAPI и не хранит базу.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Документация</h2>
+      <div class="grid features">
+        <a class="card" href="https://github.com/sashayasov31032003-netizen/winnow/blob/main/README.md"><h3>Обзор проекта</h3><p>Архитектура, быстрый старт и тесты.</p></a>
+        <a class="card" href="https://github.com/sashayasov31032003-netizen/winnow/blob/main/docs/monitoring.md"><h3>Мониторинг</h3><p>Парное сравнение волн и статистика изменений.</p></a>
+        <a class="card" href="https://github.com/sashayasov31032003-netizen/winnow/blob/main/docs/studies.md"><h3>Исследования</h3><p>Study → волны → тренды.</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <span>Winnow · веб-анализ данных</span>
+      <div class="footer-links">
+        <a href="https://github.com/sashayasov31032003-netizen/winnow">Репозиторий</a>
+        <a href="https://github.com/sashayasov31032003-netizen/winnow/releases">Релизы</a>
+        <a href="https://github.com/sashayasov31032003-netizen/winnow/blob/main/docs/github.md">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

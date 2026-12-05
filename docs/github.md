@@ -51,6 +51,33 @@ git ls-files | Select-String -Pattern '\.env|\.key|\.db$|openrouter.key'
 
 Команда должна не найти секретов и локальных баз.
 
+## GitHub Pages
+
+В `docs/index.html` лежит статическая витрина проекта. Она не запускает FastAPI,
+не содержит базы и нужна только для описания продукта и ссылок на релиз.
+
+Включение:
+
+1. **Settings → Pages**.
+2. **Build and deployment → Source:** `Deploy from a branch`.
+3. **Branch:** `main`, **folder:** `/docs`.
+4. **Save**.
+
+Через минуту страница будет доступна по адресу:
+
+```text
+https://<аккаунт>.github.io/winnow/
+```
+
+Для этого репозитория:
+
+```text
+https://sashayasov31032003-netizen.github.io/winnow/
+```
+
+Свой домен можно подключить в **Settings → Pages → Custom domain**, но сам
+домен нужно купить отдельно; бесплатный вариант — поддомен `github.io`.
+
 ## Для наставника
 
 - Веб-версия: `web\run.cmd`, затем <http://127.0.0.1:8000/>.
