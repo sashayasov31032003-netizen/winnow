@@ -89,7 +89,8 @@ src/winnow/web/          сервер
   stress_api.py           Research Stress Test: прогон и сохранение
   relationships_api.py    карта связей: узлы, рёбра, сводка
   monitoring_api.py       сравнение двух волн исследования
-  study_api.py            исследования, волны и тренды
+  study_api.py            исследования, волны, тренды и история отчётов
+  study_report.py         самостоятельный HTML-отчёт по волнам
   runs.py                 общее сохранение/чтение analysis_runs
   ai_api.py               ИИ: чат потоком (SSE), диалоги, сохранённые расчёты
   ai/                     Research Intelligence
