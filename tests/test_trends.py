@@ -36,6 +36,11 @@ def test_numeric_trend_and_significance():
     assert len(score["waves"]) == 3
     assert report.summary["n_waves"] == 3
     assert report.as_payload()["waves"][0]["label"] == "2022"
+    assert score["comparisons"]["baseline"]["change"] > 0
+    assert score["comparisons"]["baseline"]["significant"] is True
+    assert score["comparisons"]["previous"]["label"] == "2023"
+    assert "к волне" in score["conclusion"]["text"]
+    assert report.summary["increased"] >= 1
 
 
 def test_categorical_trend_and_no_mutation():

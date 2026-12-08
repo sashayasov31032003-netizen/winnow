@@ -554,6 +554,22 @@ export type TrendWave = {
   position: number;
 };
 
+export type TrendComparison = {
+  label: string;
+  base_value: number | null;
+  current_value: number | null;
+  change: number | null;
+  percent: number | null;
+  p: number | null;
+  q: number | null;
+  significant: boolean;
+  status: "up" | "down" | "stable";
+  max_category?: string;
+  chi2?: number | null;
+  cramers_v?: number | null;
+  summary: string;
+};
+
 export type TrendVariable = {
   name: string;
   display: string;
@@ -584,6 +600,11 @@ export type TrendVariable = {
     max_shift?: number | null;
     summary: string;
   };
+  comparisons: {
+    baseline: TrendComparison;
+    previous: TrendComparison;
+  };
+  conclusion: { status: "up" | "down" | "stable"; text: string };
   p: number | null;
   q: number | null;
   significant: boolean;
@@ -599,6 +620,9 @@ export type TrendReport = {
     compared_variables: number;
     changed: number;
     stable: number;
+    increased?: number;
+    decreased?: number;
+    unchanged?: number;
     skipped: string[];
     top_trends: {
       name: string;
@@ -607,8 +631,21 @@ export type TrendReport = {
       summary: string;
       q: number | null;
     }[];
+    increased_variables?: TrendBrief[];
+    decreased_variables?: TrendBrief[];
+    stable_variables?: TrendBrief[];
   };
   methodology: Record<string, unknown>;
+};
+
+export type TrendBrief = {
+  name: string;
+  display: string;
+  kind: string;
+  change: number | null;
+  percent: number | null;
+  q: number | null;
+  summary: string;
 };
 
 export type AIRunSummary = {
@@ -1034,6 +1071,14 @@ export const api = {
       `/api/studies/${studyId}/trends`,
       jsonInit({ variables: variables ?? null, alpha: 0.05 }),
     ),
+
+  studyReport: async (studyId: number): Promise<string> => {
+    const response = await fetch(`/api/studies/${studyId}/report`, { credentials: "include" });
+    if (!response.ok) {
+      throw new ApiError(response.status, "Не удалось сформировать отчёт");
+    }
+    return response.text();
+  },
 };
 
 /**

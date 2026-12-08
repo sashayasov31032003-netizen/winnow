@@ -83,6 +83,14 @@ def test_study_waves_and_trends(client):
     score = next(row for row in report["variables"] if row["name"] == "score")
     assert score["kind"] == "numeric"
     assert score["trend"]["slope"] > 0
+    assert score["comparisons"]["baseline"]["significant"] is True
+    assert score["conclusion"]["text"]
+
+    html = client.get(f"/api/studies/{study_id}/report")
+    assert html.status_code == 200, html.text
+    assert "text/html" in html.headers["content-type"]
+    assert "Сравнение волн" in html.text
+    assert "Мониторинг 2022–2024" in html.text
 
     duplicate = client.post(
         f"/api/studies/{study_id}/waves",

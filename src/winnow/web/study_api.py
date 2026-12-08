@@ -4,15 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from winnow.analysis.trends import TrendWave, analyze_trends
+from winnow.analysis.trends import TrendReport, TrendWave, analyze_trends
 from winnow.web.api import _load_stored, _owned
-from winnow.web.core import Dataset, Study, StudyWave, User, get_db
+from winnow.web.core import Study, StudyWave, User, get_db
 from winnow.web.security import current_user
+from winnow.web.study_report import render_study_report
 
 router = APIRouter(prefix="/api")
 
@@ -177,8 +178,32 @@ def study_trends(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     study = _owned_study(study_id, user, db)
+    waves = _read_waves(study)
+    report = _build_trends(waves, payload.variables, payload.alpha)
+    return {
+        "study_id": study.id,
+        "study_name": study.name,
+        "report": report.as_payload(),
+    }
+
+
+@router.get("/studies/{study_id}/report", response_class=HTMLResponse)
+def study_html_report(
+    study_id: int,
+    alpha: float = Query(default=0.05, ge=0.001, le=0.2),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    study = _owned_study(study_id, user, db)
+    waves = _read_waves(study)
+    report = _build_trends(waves, None, alpha)
+    html = render_study_report(study.name, report.as_payload())
+    return HTMLResponse(content=html)
+
+
+def _read_waves(study: Study) -> list[TrendWave]:
     if len(study.waves) < 2:
-        raise HTTPException(status_code=422, detail="Для тренда нужны минимум две волны")
+        raise HTTPException(status_code=422, detail="Для отчёта нужны минимум две волны")
     waves: list[TrendWave] = []
     for wave in study.waves:
         try:
@@ -196,16 +221,19 @@ def study_trends(
         )
     if len(waves) < 2:
         raise HTTPException(status_code=422, detail="Не удалось прочитать волны исследования")
+    return waves
+
+
+def _build_trends(
+    waves: list[TrendWave],
+    variables: list[str] | None,
+    alpha: float,
+) -> TrendReport:
     try:
-        report = analyze_trends(
+        return analyze_trends(
             waves,
-            variables=tuple(payload.variables) if payload.variables else None,
-            alpha=payload.alpha,
+            variables=tuple(variables) if variables else None,
+            alpha=alpha,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {
-        "study_id": study.id,
-        "study_name": study.name,
-        "report": report.as_payload(),
-    }

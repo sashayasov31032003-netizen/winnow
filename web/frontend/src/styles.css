@@ -4466,3 +4466,35 @@ tbody tr:hover .cell-input:not([data-dirty="true"]) {
     width: 100%;
   }
 }
+
+.study-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.study-findings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.study-findings-grid .study-findings {
+  min-width: 0;
+}
+
+.study-table {
+  min-width: 1040px;
+}
+
+@media (max-width: 760px) {
+  .study-findings-grid {
+    grid-template-columns: 1fr;
+  }
+  .study-head-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

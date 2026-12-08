@@ -85,16 +85,34 @@ def analyze_trends(
     if not rows:
         raise ValueError("Не удалось построить тренды: слишком мало данных")
     _apply_fdr(rows)
+    for key in ("baseline", "previous"):
+        _apply_comparison_fdr(rows, key)
     for row in rows:
         row["significant"] = bool(row.get("q") is not None and row["q"] < alpha)
+        _finish_comparisons(row, alpha)
 
     changed = [row for row in rows if row["significant"]]
+    baseline_changes = [
+        row for row in rows if row["comparisons"]["baseline"].get("significant")
+    ]
+    increased = [
+        row for row in baseline_changes
+        if (row["comparisons"]["baseline"].get("change") or 0) > 0
+    ]
+    decreased = [
+        row for row in baseline_changes
+        if (row["comparisons"]["baseline"].get("change") or 0) < 0
+    ]
+    stable = [row for row in rows if row not in baseline_changes]
     summary = {
         "n_waves": len(items),
         "common_variables": len(common),
         "compared_variables": len(rows),
         "changed": len(changed),
         "stable": len(rows) - len(changed),
+        "increased": len(increased),
+        "decreased": len(decreased),
+        "unchanged": len(stable),
         "skipped": skipped,
         "top_trends": [
             {
@@ -106,6 +124,9 @@ def analyze_trends(
             }
             for row in sorted(changed, key=lambda item: item.get("q", 1.0))[:5]
         ],
+        "increased_variables": [_brief(row) for row in increased],
+        "decreased_variables": [_brief(row) for row in decreased],
+        "stable_variables": [_brief(row) for row in stable],
     }
     methodology = {
         "design": "independent waves",
@@ -160,6 +181,7 @@ def _numeric_trend(name: str, waves: list[TrendWave], measure: str) -> dict[str,
     change = means[-1] - means[0]
     percent = (change / abs(means[0]) * 100.0) if abs(means[0]) > 1e-12 else None
     direction = "up" if slope > 0 else "down" if slope < 0 else "same"
+    previous_index = len(waves) - 2 if len(waves) >= 3 else 0
     return {
         "name": name,
         "kind": "numeric",
@@ -188,6 +210,10 @@ def _numeric_trend(name: str, waves: list[TrendWave], measure: str) -> dict[str,
                 + (f", изменение {change:+.2f}" if change else "")
                 + (f" ({percent:+.1f} %)" if percent is not None else "")
             ),
+        },
+        "comparisons": {
+            "baseline": _numeric_comparison(waves, values, means, 0),
+            "previous": _numeric_comparison(waves, values, means, previous_index),
         },
         "p": _finite(p_value),
         "q": None,
@@ -224,6 +250,7 @@ def _categorical_trend(name: str, waves: list[TrendWave], measure: str) -> dict[
     }
     max_shift = max(shifts.values(), key=abs) if shifts else 0.0
     warning = "ожидаемые частоты < 5" if float(expected.min()) < 5 else ""
+    previous_index = len(waves) - 2 if len(waves) >= 3 else 0
     return {
         "name": name,
         "kind": "categorical",
@@ -249,10 +276,163 @@ def _categorical_trend(name: str, waves: list[TrendWave], measure: str) -> dict[
             "max_shift": _round(max_shift),
             "summary": f"макс. сдвиг {max_shift:+.1f} п.п.; χ² = {chi2:.2f}",
         },
+        "comparisons": {
+            "baseline": _categorical_comparison(waves, counts, categories, shares, 0),
+            "previous": _categorical_comparison(waves, counts, categories, shares, previous_index),
+        },
         "p": _finite(float(p_value)),
         "q": None,
         "significant": False,
         "warning": warning,
+    }
+
+
+def _numeric_comparison(
+    waves: list[TrendWave],
+    values: list[np.ndarray],
+    means: list[float],
+    base_index: int,
+) -> dict[str, Any]:
+    base_mean = means[base_index]
+    current_mean = means[-1]
+    change = current_mean - base_mean
+    percent = (change / abs(base_mean) * 100.0) if abs(base_mean) > 1e-12 else None
+    try:
+        test = sps.ttest_ind(values[-1], values[base_index], equal_var=False, nan_policy="omit")
+        p_value = float(test.pvalue)
+    except (ValueError, TypeError):
+        p_value = None
+    status = "up" if change > 0 else "down" if change < 0 else "stable"
+    word = "выросло" if status == "up" else "снизилось" if status == "down" else "не изменилось"
+    return {
+        "label": waves[base_index].label,
+        "base_value": _round(base_mean),
+        "current_value": _round(current_mean),
+        "change": _round(change),
+        "percent": _round(percent),
+        "p": _finite(p_value),
+        "q": None,
+        "significant": False,
+        "status": status,
+        "summary": (
+            f"среднее {word} на {_local_num(abs(change))}"
+            + (f" ({_local_num(percent, 1, signed=True)} %)" if percent is not None else "")
+            + f" к волне «{waves[base_index].label}»"
+        ),
+    }
+
+
+def _categorical_comparison(
+    waves: list[TrendWave],
+    counts: np.ndarray,
+    categories: list[str],
+    shares: np.ndarray,
+    base_index: int,
+) -> dict[str, Any]:
+    table = np.vstack([counts[base_index], counts[-1]])
+    keep = table.sum(axis=0) > 0
+    table = table[:, keep]
+    p_value = None
+    chi2 = None
+    cramers = None
+    if table.shape[1] >= 2 and table.sum() > 0:
+        try:
+            chi2_value, p_raw, dof, expected = sps.chi2_contingency(table, correction=False)
+            chi2 = float(chi2_value)
+            p_value = float(p_raw)
+            denominator = min(table.shape[0] - 1, table.shape[1] - 1)
+            if denominator and table.sum() > 0:
+                cramers = math.sqrt(chi2 / (float(table.sum()) * denominator))
+        except ValueError:
+            p_value = None
+    differences = shares[-1] - shares[base_index]
+    if len(differences):
+        position = int(np.argmax(np.abs(differences)))
+        category = categories[position]
+        base_share = float(shares[base_index, position])
+        current_share = float(shares[-1, position])
+        shift = float(differences[position]) * 100.0
+    else:
+        category = ""
+        base_share = current_share = shift = 0.0
+    status = "up" if shift > 0 else "down" if shift < 0 else "stable"
+    word = "выросла" if status == "up" else "снизилась" if status == "down" else "не изменилась"
+    return {
+        "label": waves[base_index].label,
+        "base_value": _round(base_share),
+        "current_value": _round(current_share),
+        "change": _round(shift),
+        "percent": None,
+        "p": _finite(p_value),
+        "q": None,
+        "significant": False,
+        "status": status,
+        "max_category": category,
+        "chi2": _round(chi2),
+        "cramers_v": _round(cramers),
+        "summary": (
+            f"доля «{category}» не изменилась"
+            if category and abs(shift) < 0.05
+            else f"доля «{category}» {word} на {_local_num(abs(shift), 1)} п.п."
+        ) if category else "нет общих категорий",
+    }
+
+
+def _apply_comparison_fdr(rows: list[dict[str, Any]], key: str) -> None:
+    entries = [
+        (row, row["comparisons"][key])
+        for row in rows
+        if row.get("comparisons", {}).get(key, {}).get("p") is not None
+    ]
+    ordered = sorted(entries, key=lambda item: item[1]["p"])
+    count = len(ordered)
+    previous = 1.0
+    for rank in range(count - 1, -1, -1):
+        _, comparison = ordered[rank]
+        q_value = min(previous, comparison["p"] * count / (rank + 1))
+        comparison["q"] = min(1.0, max(0.0, q_value))
+        previous = comparison["q"]
+
+
+def _finish_comparisons(row: dict[str, Any], alpha: float) -> None:
+    for key in ("baseline", "previous"):
+        comparison = row["comparisons"][key]
+        comparison["significant"] = bool(
+            comparison.get("q") is not None and comparison["q"] < alpha
+        )
+    baseline = row["comparisons"]["baseline"]
+    if not baseline["significant"]:
+        text = "Изменение к базовой волне статистически незначимо."
+        status = "stable"
+    elif row["kind"] == "numeric":
+        change = baseline.get("change") or 0
+        percent = baseline.get("percent")
+        verb = "выросло" if change > 0 else "снизилось" if change < 0 else "не изменилось"
+        text = f"Среднее {verb} на {_local_num(abs(change))}"
+        if percent is not None:
+            text += f" ({_local_num(percent, 1, signed=True)} %)"
+        text += f" к волне «{baseline['label']}»."
+        status = baseline["status"]
+    else:
+        change = baseline.get("change") or 0
+        verb = "выросла" if change > 0 else "снизилась" if change < 0 else "не изменилась"
+        category = baseline.get("max_category") or ""
+        text = f"Доля «{category}» {verb} на {_local_num(abs(change), 1)} п.п."
+        text += f" к волне «{baseline['label']}»."
+        status = baseline["status"]
+    row["conclusion"] = {"status": status, "text": text}
+
+
+def _brief(row: dict[str, Any]) -> dict[str, Any]:
+    baseline = row["comparisons"]["baseline"]
+    return {
+        "name": row["name"],
+        "display": row["display"],
+        "kind": row["kind"],
+        "change": baseline.get("change"),
+        "percent": baseline.get("percent"),
+        "q": baseline.get("q"),
+        "summary": row["conclusion"]["text"],
     }
 
 
@@ -280,6 +460,13 @@ def _round(value: float | None) -> float | None:
     return round(number, 4) if math.isfinite(number) else None
 
 
+def _local_num(value: float | None, digits: int = 2, signed: bool = False) -> str:
+    if value is None or not math.isfinite(float(value)):
+        return "—"
+    template = f"{{:{'+' if signed else ''}.{digits}f}}"
+    return template.format(float(value)).replace(".", ",")
+
+
 def _finite(value: float | None) -> float | None:
     if value is None:
         return None
@@ -292,12 +479,12 @@ def _safe(value: Any) -> Any:
         return {str(key): _safe(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_safe(item) for item in value]
+    if isinstance(value, (np.bool_, bool)):
+        return bool(value)
     if isinstance(value, (np.integer, int)):
         return int(value)
     if isinstance(value, (np.floating, float)):
         return _finite(float(value))
-    if isinstance(value, (np.bool_, bool)):
-        return bool(value)
     if isinstance(value, np.ndarray):
         return [_safe(item) for item in value.tolist()]
     return value

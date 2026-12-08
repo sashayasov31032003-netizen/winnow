@@ -36,6 +36,23 @@ function trendText(row: TrendVariable): string {
     : row.trend.summary;
 }
 
+function comparisonText(row: TrendVariable, comparison: TrendVariable["comparisons"]["baseline"]): string {
+  if (comparison.change === null || comparison.change === undefined) return "—";
+  if (row.kind === "numeric") {
+    const sign = comparison.change > 0 ? "+" : "";
+    const percent = comparison.percent !== null && comparison.percent !== undefined
+      ? ` (${comparison.percent > 0 ? "+" : ""}${fmt(comparison.percent, 1)} %)`
+      : "";
+    return `${sign}${fmt(comparison.change)}${percent}`;
+  }
+  return `${comparison.change > 0 ? "+" : ""}${fmt(comparison.change, 1)} п.п.`;
+}
+
+function comparisonStatus(comparison: TrendVariable["comparisons"]["baseline"]): string {
+  if (!comparison.significant) return "стабильно";
+  return (comparison.change ?? 0) > 0 ? "выросло" : "снизилось";
+}
+
 function seriesFor(row: TrendVariable): number[] {
   if (row.kind === "numeric") {
     return row.waves.map((wave) => wave.mean ?? 0);
@@ -86,6 +103,7 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
 
   async function loadStudies(select?: number) {
@@ -200,6 +218,28 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
     }
   }
 
+  async function downloadReport() {
+    if (studyId === null || detail === null) return;
+    setDownloading(true);
+    setError("");
+    try {
+      const html = await api.studyReport(studyId);
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `winnow-${detail.name.replace(/[^\wа-яё\-]+/gi, "-").toLowerCase() || "report"}.html`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (problem) {
+      setError(problem instanceof ApiError ? problem.message : "Не удалось сформировать отчёт");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   const unused = datasets.filter((item) => !detail?.waves.some((wave) => wave.dataset_id === item.id));
   const visible = (trends?.variables ?? []).filter((row) => {
     const normalized = query.trim().toLowerCase();
@@ -277,7 +317,17 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
                 <h2>{detail.name}</h2>
                 {detail.description && <p className="muted small">{detail.description}</p>}
               </div>
-              <span className="study-badge">{detail.waves.length} волн</span>
+              <div className="study-head-actions">
+                <span className="study-badge">{detail.waves.length} волн</span>
+                <button
+                  type="button"
+                  className="ghost small-button"
+                  onClick={() => void downloadReport()}
+                  disabled={downloading || detail.waves.length < 2}
+                >
+                  {downloading ? "Формирую…" : "Скачать HTML-отчёт"}
+                </button>
+              </div>
             </div>
 
             <div className="study-waves">
@@ -334,9 +384,10 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
         <>
           <div className="study-stats">
             <div className="study-stat"><span>Волн</span><strong>{trends.summary.n_waves}</strong></div>
-            <div className="study-stat"><span>Общих переменных</span><strong>{trends.summary.common_variables}</strong></div>
-            <div className="study-stat"><span>С трендом</span><strong>{trends.summary.compared_variables}</strong></div>
-            <div className="study-stat"><span>Значимых трендов</span><strong>{trends.summary.changed}</strong></div>
+            <div className="study-stat"><span>Переменных</span><strong>{trends.summary.compared_variables}</strong></div>
+            <div className="study-stat"><span>Выросло</span><strong>{trends.summary.increased ?? 0}</strong></div>
+            <div className="study-stat"><span>Снизилось</span><strong>{trends.summary.decreased ?? 0}</strong></div>
+            <div className="study-stat"><span>Без изменений</span><strong>{trends.summary.unchanged ?? trends.summary.stable}</strong></div>
           </div>
 
           <div className="study-timeline">
@@ -349,9 +400,32 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
             ))}
           </div>
 
+          <div className="study-findings-grid">
+            <div className="card study-findings">
+              <strong>Выросло к базовой волне</strong>
+              {trends.summary.increased_variables?.length ? (
+                <ul>
+                  {trends.summary.increased_variables.slice(0, 5).map((item) => (
+                    <li key={item.name}><span>{item.display}</span><span>{item.summary}</span></li>
+                  ))}
+                </ul>
+              ) : <p className="muted small">Нет значимого роста.</p>}
+            </div>
+            <div className="card study-findings">
+              <strong>Снизилось к базовой волне</strong>
+              {trends.summary.decreased_variables?.length ? (
+                <ul>
+                  {trends.summary.decreased_variables.slice(0, 5).map((item) => (
+                    <li key={item.name}><span>{item.display}</span><span>{item.summary}</span></li>
+                  ))}
+                </ul>
+              ) : <p className="muted small">Нет значимого снижения.</p>}
+            </div>
+          </div>
+
           {trends.summary.top_trends.length > 0 && (
             <div className="card study-findings">
-              <strong>Сильнее всего меняется</strong>
+              <strong>Сильнее всего меняется по тренду</strong>
               <ul>
                 {trends.summary.top_trends.map((item) => (
                   <li key={item.name}>
@@ -374,11 +448,11 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
             <div className="study-table-wrap">
               <table className="study-table">
                 <thead>
-                  <tr><th>Переменная</th><th>Динамика</th><th>Тренд</th><th>p</th><th>q (FDR)</th><th></th></tr>
+                  <tr><th>Переменная</th><th>Динамика</th><th>Тренд</th><th>К базовой</th><th>К прошлой</th><th>Вывод</th></tr>
                 </thead>
                 <tbody>
                   {visible.map((row) => (
-                    <tr key={row.name} className={row.significant ? "changed" : ""}>
+                    <tr key={row.name} className={row.comparisons.baseline.significant ? "changed" : ""}>
                       <td>
                         <strong>{row.display}</strong>
                         <small>{row.kind === "numeric" ? "количественная" : "категориальная"}{row.warning ? ` · ${row.warning}` : ""}</small>
@@ -386,14 +460,21 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
                       <td><Sparkline values={seriesFor(row)} /></td>
                       <td>
                         <strong>{trendText(row)}</strong>
-                        <small>{row.trend.summary}</small>
+                        <small>{row.trend.summary} · q = {pfmt(row.q)}</small>
                       </td>
-                      <td>{pfmt(row.p)}</td>
-                      <td>{pfmt(row.q)}</td>
                       <td>
-                        <span className={`monitoring-status ${row.significant ? "changed" : "stable"}`}>
-                          {row.significant ? "тренд" : "стабильно"}
+                        <strong>{comparisonText(row, row.comparisons.baseline)}</strong>
+                        <small>q = {pfmt(row.comparisons.baseline.q)}</small>
+                      </td>
+                      <td>
+                        <strong>{comparisonText(row, row.comparisons.previous)}</strong>
+                        <small>q = {pfmt(row.comparisons.previous.q)}</small>
+                      </td>
+                      <td>
+                        <span className={`monitoring-status ${row.comparisons.baseline.significant ? "changed" : "stable"}`}>
+                          {comparisonStatus(row.comparisons.baseline)}
                         </span>
+                        <small>{row.conclusion.text}</small>
                       </td>
                     </tr>
                   ))}
