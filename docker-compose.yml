@@ -1,0 +1,19 @@
+services:
+  winnow:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Обязательно замените на длинную случайную строку:
+      WINNOW_SECRET: "${WINNOW_SECRET:?Set WINNOW_SECRET in .env or environment}"
+      WINNOW_DB_URL: "sqlite:////data/winnow.db"
+      WINNOW_DATA: "/data"
+      WINNOW_INVITE_ONLY: "1"
+      WINNOW_AI_PROVIDER: "${WINNOW_AI_PROVIDER:-fake}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+    volumes:
+      - winnow-data:/data
+    restart: unless-stopped
+
+volumes:
+  winnow-data:

@@ -165,6 +165,28 @@ class Study(Base):
         cascade="all, delete-orphan",
         order_by="StudyWave.position",
     )
+    reports: Mapped[list["StudyReport"]] = relationship(
+        back_populates="study",
+        cascade="all, delete-orphan",
+        order_by="StudyReport.created_at.desc()",
+    )
+
+
+class StudyReport(Base):
+    """Сохранённый HTML-отчёт, автоматически построенный после добавления волны."""
+
+    __tablename__ = "study_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    study_id: Mapped[int] = mapped_column(
+        ForeignKey("studies.id", ondelete="CASCADE"), index=True
+    )
+    n_waves: Mapped[int] = mapped_column(Integer, default=0)
+    last_wave_label: Mapped[str] = mapped_column(String(80), default="")
+    html: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    study: Mapped[Study] = relationship(back_populates="reports")
 
 
 class StudyWave(Base):

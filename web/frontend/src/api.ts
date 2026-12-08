@@ -546,6 +546,13 @@ export type StudyDetail = {
   waves: StudyWave[];
 };
 
+export type StudyReportSummary = {
+  id: number;
+  n_waves: number;
+  last_wave_label: string;
+  created_at: string;
+};
+
 export type TrendWave = {
   id: number | null;
   label: string;
@@ -1045,6 +1052,9 @@ export const api = {
     request<StudySummary>("/api/studies", jsonInit({ name, description })),
 
   study: (studyId: number) => request<StudyDetail>(`/api/studies/${studyId}`),
+
+  studyReports: (studyId: number) =>
+    request<{ reports: StudyReportSummary[] }>(`/api/studies/${studyId}/reports`),
 
   addStudyWave: (
     studyId: number,

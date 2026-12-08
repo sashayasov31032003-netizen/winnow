@@ -76,6 +76,15 @@ def test_study_waves_and_trends(client):
     assert len(detail["waves"]) == 3
     assert detail["waves"][0]["label"] == "2022"
 
+    history = client.get(f"/api/studies/{study_id}/reports")
+    assert history.status_code == 200, history.text
+    saved = history.json()["reports"]
+    assert len(saved) == 2
+    assert saved[0]["n_waves"] == 3
+    saved_html = client.get(f"/api/studies/{study_id}/reports/{saved[0]['id']}")
+    assert saved_html.status_code == 200
+    assert "Сравнение волн" in saved_html.text
+
     trends = client.post(f"/api/studies/{study_id}/trends", json={"alpha": 0.05})
     assert trends.status_code == 200, trends.text
     report = trends.json()["report"]

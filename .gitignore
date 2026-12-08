@@ -41,3 +41,8 @@ web/frontend/node_modules/
 web/frontend/dist/
 web/*.db-journal
 web/ui-data/
+
+# Секреты Docker/локального запуска. Пример лежит в .env.example.
+.env
+.env.*
+!.env.example

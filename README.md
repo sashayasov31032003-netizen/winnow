@@ -70,6 +70,18 @@ powershell -ExecutionPolicy Bypass -File tools\build_web_portable.ps1
 локальный сервер и база рядом с ним. Portable не коммитится в Git; его удобно
 прикладывать к GitHub Release.
 
+### Docker
+
+```powershell
+Copy-Item .env.example .env
+# замените WINNOW_SECRET в .env
+docker compose up --build -d
+```
+
+Приложение: <http://127.0.0.1:8000/>. База и наборы хранятся в volume
+`winnow-data`; `docker compose down` их не удаляет. Подробности и настройки для
+хостинга — [docs/docker.md](docs/docker.md).
+
 ## Тесты
 
 ```powershell
@@ -136,6 +148,7 @@ tools/           сборка portable и вспомогательные скр�
 - [Мониторинг волн](docs/monitoring.md)
 - [Исследования и тренды](docs/studies.md)
 - [Демонстрация](docs/demo-web.md)
+- [Docker и хостинг](docs/docker.md)
 - [Публикация на GitHub](docs/github.md)
 
 ## CI и витрина

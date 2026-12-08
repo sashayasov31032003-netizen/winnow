@@ -5,6 +5,7 @@ import {
   type DatasetSummary,
   type StudyDetail,
   type StudySummary,
+  type StudyReportSummary,
   type StudyWave,
   type TrendReport,
   type TrendVariable,
@@ -94,6 +95,7 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
   const [studies, setStudies] = useState<StudySummary[]>([]);
   const [studyId, setStudyId] = useState<number | null>(null);
   const [detail, setDetail] = useState<StudyDetail | null>(null);
+  const [reports, setReports] = useState<StudyReportSummary[]>([]);
   const [trends, setTrends] = useState<TrendReport | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -115,6 +117,7 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
       if (next !== null) await loadStudy(next);
       else {
         setDetail(null);
+        setReports([]);
         setTrends(null);
       }
     } catch (problem) {
@@ -126,8 +129,9 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
     setLoading(true);
     setError("");
     try {
-      const loaded = await api.study(id);
+      const [loaded, reportList] = await Promise.all([api.study(id), api.studyReports(id)]);
       setDetail(loaded);
+      setReports(reportList.reports);
       setDatasetId(datasets.find((item) => !loaded.waves.some((wave) => wave.dataset_id === item.id))?.id ?? null);
       if (loaded.waves.length >= 2) {
         const response = await api.studyTrends(id);
@@ -138,6 +142,7 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
     } catch (problem) {
       setError(problem instanceof ApiError ? problem.message : "Не удалось прочитать исследование");
       setDetail(null);
+      setReports([]);
       setTrends(null);
     } finally {
       setLoading(false);
@@ -211,6 +216,7 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
       await api.deleteStudy(studyId);
       setStudyId(null);
       setDetail(null);
+      setReports([]);
       setTrends(null);
       await loadStudies();
     } catch (problem) {
@@ -363,6 +369,38 @@ export function StudyView({ datasets }: { datasets: DatasetSummary[] }) {
                 Добавить волну
               </button>
             </div>
+
+            {reports.length > 0 && (
+              <div className="study-report-history">
+                <div>
+                  <strong>История отчётов</strong>
+                  <p className="muted small">Отчёт создаётся автоматически после добавления новой волны.</p>
+                </div>
+                <ul>
+                  {reports.map((report) => (
+                    <li key={report.id}>
+                      <span>
+                        {report.last_wave_label} · {report.n_waves} волн ·{" "}
+                        {new Date(report.created_at).toLocaleString("ru-RU", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      <a
+                        className="ghost small-button"
+                        href={`/api/studies/${studyId}/reports/${report.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Открыть
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </>
         )}
 

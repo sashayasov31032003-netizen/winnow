@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from winnow.analysis.trends import TrendReport, TrendWave, analyze_trends
 from winnow.web.api import _load_stored, _owned
-from winnow.web.core import Study, StudyWave, User, get_db
+from winnow.web.core import Study, StudyReport, StudyWave, User, get_db
 from winnow.web.security import current_user
 from winnow.web.study_report import render_study_report
 
@@ -139,7 +139,46 @@ def add_wave(
     db.add(wave)
     db.commit()
     db.refresh(wave)
-    return _wave_payload(wave)
+    db.refresh(study, ["waves"])
+    report = _save_report(study, db)
+    payload = _wave_payload(wave)
+    if report is not None:
+        payload["report_id"] = report.id
+    return payload
+
+
+@router.get("/studies/{study_id}/reports")
+def list_study_reports(
+    study_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    study = _owned_study(study_id, user, db)
+    return {
+        "reports": [
+            {
+                "id": report.id,
+                "n_waves": report.n_waves,
+                "last_wave_label": report.last_wave_label,
+                "created_at": report.created_at.isoformat() if report.created_at else "",
+            }
+            for report in study.reports
+        ]
+    }
+
+
+@router.get("/studies/{study_id}/reports/{report_id}", response_class=HTMLResponse)
+def get_saved_report(
+    study_id: int,
+    report_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    study = _owned_study(study_id, user, db)
+    report = db.get(StudyReport, report_id)
+    if report is None or report.study_id != study.id:
+        raise HTTPException(status_code=404, detail="Отчёт не найден")
+    return HTMLResponse(content=report.html)
 
 
 @router.delete("/studies/{study_id}/waves/{wave_id}")
@@ -199,6 +238,30 @@ def study_html_report(
     report = _build_trends(waves, None, alpha)
     html = render_study_report(study.name, report.as_payload())
     return HTMLResponse(content=html)
+
+
+def _save_report(study: Study, db: Session) -> StudyReport | None:
+    """Строит и сохраняет отчёт после появления новой волны."""
+    db.refresh(study, ["waves"])
+    if len(study.waves) < 2:
+        return None
+    try:
+        waves = _read_waves(study)
+        trend_report = _build_trends(waves, None, 0.05)
+        html = render_study_report(study.name, trend_report.as_payload())
+        report = StudyReport(
+            study_id=study.id,
+            n_waves=len(waves),
+            last_wave_label=waves[-1].label,
+            html=html,
+        )
+        db.add(report)
+        db.commit()
+        db.refresh(report)
+        return report
+    except Exception:  # noqa: BLE001 - отчёт не должен мешать добавить волну
+        db.rollback()
+        return None
 
 
 def _read_waves(study: Study) -> list[TrendWave]:
