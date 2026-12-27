@@ -32,7 +32,7 @@ Office, GIMP рядом с Photoshop, а PSPP, JASP и jamovi — рядом с�
 | Советчик и объяснения | `src/winnow/stats/advisor.py`, `stats/interpretation.py` | подбор исследований по данным и текст «простыми словами» |
 | Опросы | `src/winnow/web/surveys.py`, `web/survey_dataset.py` | конструктор, приём ответов, превращение в набор |
 | Фавикон | `web/frontend/public/favicon.svg` | нарисован для проекта |
-| Тесты | `tests/`, `web/tests/` | 385 тестов движка и 139 тестов API, ИИ и качества |
+| Тесты | `tests/`, `web/tests/` | 390 тестов движка и 141 тест API, ИИ и качества |
 
 ## Источники знаний (не кода)
 

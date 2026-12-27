@@ -156,6 +156,8 @@ class Variable:
     value_labels: dict[Any, str] = field(default_factory=dict)
     missing: MissingSpec = field(default_factory=MissingSpec)
     columns: int = 0  # для строковых переменных: сколько символов показывать
+    #: Предупреждение об импорте (например, смешанные числа и текст).
+    parse_note: str = ""
 
     @property
     def display_name(self) -> str:

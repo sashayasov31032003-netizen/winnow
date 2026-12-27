@@ -4554,3 +4554,12 @@ tbody tr:hover .cell-input:not([data-dirty="true"]) {
     grid-template-columns: 1fr;
   }
 }
+
+.parse-note {
+  display: block;
+  max-width: 360px;
+  margin-top: 4px;
+  color: var(--warning);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}

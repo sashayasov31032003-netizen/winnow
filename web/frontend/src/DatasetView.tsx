@@ -406,7 +406,10 @@ function VariablesTable({ detail }: { detail: DatasetDetail }) {
                   )}
                 </td>
               )}
-              <td>{measureBadge(variable.measure, variable.measure_ru)}</td>
+              <td>
+                {measureBadge(variable.measure, variable.measure_ru)}
+                {variable.parse_note && <small className="parse-note">{variable.parse_note}</small>}
+              </td>
               <td className="num">{variable.n_unique}</td>
               <td className="num">{variable.n_missing}</td>
             </tr>

@@ -25,6 +25,7 @@ export type Variable = {
   measure_ru: string;
   n_unique: number;
   n_missing: number;
+  parse_note?: string;
 };
 
 export type DatasetDetail = DatasetSummary & { variables: Variable[] };

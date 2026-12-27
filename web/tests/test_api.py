@@ -71,6 +71,34 @@ def _upload(client, name: str = "survey.csv", content: str = CSV):
     )
 
 
+def test_upload_decimal_comma_and_mixed_columns(client):
+    _register(client, "types@example.com")
+    content = "Возраст;Доход;Смешанный\n25;100,5;1\n30;200,5;abc\n35;300,5;3.5\n40;400,5;4\n"
+    response = client.post(
+        "/api/datasets",
+        files={"file": ("types.csv", io.BytesIO(content.encode("utf-8")), "text/csv")},
+    )
+    assert response.status_code == 201, response.text
+    detail = client.get(f"/api/datasets/{response.json()['id']}").json()
+    variables = {item["name"]: item for item in detail["variables"]}
+    assert variables["Доход"]["type"] == "numeric"
+    assert variables["Доход"]["measure"] == "scale"
+    assert variables["Смешанный"]["type"] == "string"
+    assert "смешаны числа и текст" in variables["Смешанный"]["parse_note"]
+
+
+def test_cp1251_upload(client):
+    _register(client, "cp1251@example.com")
+    content = "Возраст;Комментарий\n25;норма\n30;выше нормы\n".encode("cp1251")
+    response = client.post(
+        "/api/datasets",
+        files={"file": ("cp1251.csv", io.BytesIO(content), "text/csv")},
+    )
+    assert response.status_code == 201, response.text
+    detail = client.get(f"/api/datasets/{response.json()['id']}").json()
+    assert {item["name"] for item in detail["variables"]} == {"Возраст", "Комментарий"}
+
+
 # ------------------------------------------------------------------ здоровье
 
 

@@ -71,6 +71,7 @@ def dataset_to_dict(dataset: Dataset) -> dict[str, Any]:
                 "width": variable.width,
                 "decimals": variable.decimals,
                 "columns": variable.columns,
+                "parse_note": variable.parse_note,
                 "value_labels": _encode_value_labels(variable.value_labels),
                 "missing": {
                     "discrete": sorted(float(v) for v in variable.missing.discrete),
@@ -115,6 +116,7 @@ def dataset_from_dict(payload: dict[str, Any]) -> Dataset:
             width=int(meta.get("width", 8)),
             decimals=int(meta.get("decimals", 2)),
             columns=int(meta.get("columns", 0)),
+            parse_note=str(meta.get("parse_note", "")),
             value_labels=_decode_value_labels(meta.get("value_labels") or []),
             missing=MissingSpec(
                 discrete={float(v) for v in missing.get("discrete") or []},

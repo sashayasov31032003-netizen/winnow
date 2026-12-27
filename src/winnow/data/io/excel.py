@@ -13,6 +13,7 @@ import pandas as pd
 
 from winnow.core.dataset import Dataset
 from winnow.core.variable import Measure, VarType
+from winnow.data.io.csv_io import mixed_column_notes
 
 METADATA_SHEET = "Статус переменных"
 
@@ -61,16 +62,29 @@ def _parse_value_labels(text: Any) -> dict[Any, str]:
 
 def read_excel(path: str | Path, sheet: str | int = 0) -> Dataset:
     path = Path(path)
-    frame = pd.read_excel(path, sheet_name=sheet, engine="openpyxl")
-    frame.columns = [str(c) for c in frame.columns]
-    dataset = Dataset(frame=frame.reset_index(drop=True), name=path.stem)
-
-    # Если есть лист метаданных - читаем его и восстанавливаем паспорта.
+    # Читаем книгу один раз: на больших файлах двойное чтение openpyxl
+    # заметно замедляет загрузку и расходует память.
     try:
         book = pd.read_excel(path, sheet_name=None, engine="openpyxl")
     except Exception:
-        return dataset
+        book = {}
+    if book:
+        sheet_names = list(book)
+        if isinstance(sheet, int):
+            chosen = sheet_names[sheet]
+        else:
+            chosen = sheet if sheet in book else sheet_names[0]
+        frame = book[chosen].copy()
+    else:
+        frame = pd.read_excel(path, sheet_name=sheet, engine="openpyxl")
+        book = {str(sheet): frame}
+    frame.columns = [str(c) for c in frame.columns]
+    frame = frame.reset_index(drop=True)
+    dataset = Dataset(frame=frame, name=path.stem)
+    for name, note in mixed_column_notes(frame).items():
+        dataset.var(name).parse_note = note
 
+    # Если есть лист метаданных - читаем его и восстанавливаем паспорта.
     meta_frame = book.get(METADATA_SHEET)
     if meta_frame is None:
         return dataset

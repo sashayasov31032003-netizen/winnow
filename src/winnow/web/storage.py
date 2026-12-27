@@ -104,6 +104,7 @@ def variables_payload(dataset) -> list[dict]:
                 "measure_ru": variable.measure.ru,
                 "n_unique": int(series.nunique(dropna=True)),
                 "n_missing": int(series.isna().sum()),
+                "parse_note": getattr(variable, "parse_note", ""),
             }
         )
     return result
