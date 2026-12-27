@@ -22,7 +22,7 @@ from winnow.core.dataset import Dataset
 from winnow.core.variable import Measure, MissingSpec, Variable, VarType
 
 META_PREFIX = "# winnow-variable: "
-_NUMERIC_TEXT = re.compile(r"^[+-]?\d+(?:[.,]\d+)?$")
+_NUMERIC_TEXT = re.compile(r"^[+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?$")
 
 
 def _read_text(path: Path) -> str:

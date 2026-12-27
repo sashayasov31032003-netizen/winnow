@@ -39,6 +39,17 @@ def test_mixed_numeric_and_text_column_is_string_with_note(tmp_path: pathlib.Pat
     assert isinstance(variable.parse_note, str)
 
 
+def test_scientific_notation_with_comma_is_numeric(tmp_path: pathlib.Path):
+    path = tmp_path / "science.csv"
+    path.write_text("x;group\n1,25;1\n3,84752E-05;2\n-2,5E-3;3\n", encoding="utf-8")
+    dataset = read_dataset(path)
+    variable = dataset.var("x")
+    assert variable.var_type is VarType.NUMERIC
+    assert variable.measure is Measure.SCALE
+    assert variable.parse_note == ""
+    assert dataset.frame["x"].notna().all()
+
+
 def test_mixed_decimal_separators_are_not_silently_numeric(tmp_path: pathlib.Path):
     path = tmp_path / "separators.csv"
     path.write_text("x;group\n1,5;a\n2.5;b\n3,5;c\n", encoding="utf-8")

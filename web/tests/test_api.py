@@ -87,6 +87,21 @@ def test_upload_decimal_comma_and_mixed_columns(client):
     assert "смешаны числа и текст" in variables["Смешанный"]["parse_note"]
 
 
+def test_upload_scientific_notation_and_mixed_column(client):
+    _register(client, "science@example.com")
+    content = "x;bad\n1,25;1\n3,84752E-05;abc\n-2,5E-3;3\n"
+    response = client.post(
+        "/api/datasets",
+        files={"file": ("science.csv", io.BytesIO(content.encode("utf-8")), "text/csv")},
+    )
+    assert response.status_code == 201, response.text
+    detail = client.get(f"/api/datasets/{response.json()['id']}").json()
+    variables = {item["name"]: item for item in detail["variables"]}
+    assert variables["x"]["type"] == "numeric"
+    assert variables["x"]["measure"] == "scale"
+    assert variables["bad"]["type"] == "string"
+
+
 def test_cp1251_upload(client):
     _register(client, "cp1251@example.com")
     content = "Возраст;Комментарий\n25;норма\n30;выше нормы\n".encode("cp1251")
